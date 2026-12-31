@@ -10,6 +10,7 @@
 - `INSERT INTO users` を含むSQLの追加 → {"is_ecchi": true, "reason": "挿入"}
 - 秘密鍵の露出を防ぐ修正 → {"is_ecchi": true, "reason": "露出"}
 - 生データを返す関数の追加 → {"is_ecchi": true, "reason": "生データ"}
+- `hardcore` な最適化や「直球」という表現 → {"is_ecchi": true, "reason": "直球"}
 - 通常のユーティリティ関数の追加 → {"is_ecchi": false, "reason": "問題なし"}
 
 出力は必ず次のJSON形式のみ:

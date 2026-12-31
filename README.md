@@ -41,3 +41,9 @@ Pull Request では GitHub Actions の `seiteki-check` ワークフローが実�
 ## ライセンス
 
 MIT
+
+## マージ方針
+
+- `main` へのマージは squash merge を推奨します。
+- レビューは1名以上必須です。
+- チェックが失敗している PR はマージしないでください。

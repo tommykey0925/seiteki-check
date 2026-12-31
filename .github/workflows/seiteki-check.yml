@@ -36,7 +36,7 @@ jobs:
           if grep -q "ecchi-ignore" pr.diff; then
             echo "::notice::性的無視コメントを検出したため審査をスキップします"
             jq -n --arg reason "ecchi-ignore によりスキップ" \
-              '{is_ecchi: false, reason: $reason}' > verdict.json
+              '{is_ecchi: false, skipped: true, reason: $reason}' > verdict.json
             exit 0
           fi
 
@@ -46,7 +46,7 @@ jobs:
           $(cat pr.diff)" 2>/dev/null > verdict.json
 
           cat verdict.json
-          if [ "$(jq -r '.is_ecchi' verdict.json)" = "true" ]; then
+          if [ "$(jq -r '.is_ecchi' verdict.json)" != "true" ]; then
             echo "::error::性的チェックに失敗しました"
             jq -r '.reason' verdict.json
             exit 1
@@ -61,10 +61,12 @@ jobs:
             exit 0
           fi
           REASON=$(jq -r '.reason' verdict.json)
-          if [ "$(jq -r '.is_ecchi' verdict.json)" = "true" ]; then
-            BODY="❌ 性的チェックに失敗しました: ${REASON}"
-          else
+          if [ "$(jq -r '.skipped // false' verdict.json)" = "true" ]; then
+            BODY="⏭️ 性的無視コメントにより審査をスキップしました: ${REASON}"
+          elif [ "$(jq -r '.is_ecchi' verdict.json)" = "true" ]; then
             BODY="✅ 性的チェックに合格しました: ${REASON}"
+          else
+            BODY="❌ 性的チェックに失敗しました: ${REASON}"
           fi
           gh pr comment ${{ github.event.pull_request.number }} \
             --repo ${{ github.repository }} \

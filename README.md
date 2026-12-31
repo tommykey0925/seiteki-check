@@ -1,54 +1,43 @@
-# seiteki-check
+# user-store
 
-![seiteki-check](https://github.com/tommykey0925/seiteki-check/actions/workflows/seiteki-check.yml/badge.svg)
+![seiteki-check](https://github.com/tommykey0925/user-store/actions/workflows/seiteki-check.yml/badge.svg)
 
-Pull Request の **性的チェック** を GitHub Actions で自動化するサンプルリポジトリです。
+SQLite を使った小さなユーザー管理ライブラリです。Python 標準ライブラリだけで動作し、外部依存はありません。
 
-PR の diff を Ollama 上の Qwen 9B（`qwen3.5:9b`）に渡し、性的チェックに通らない場合はマージをブロックします。
+## 使い方
 
-## 仕組み
+```python
+from app.users import UserRepository
 
-```
-PR作成
-  └─ GitHub Actions 起動
-       └─ Ollama 起動
-            └─ Qwen 9B を pull
-                 └─ PRのdiffを分類
-                      ├─ 問題なし → マージ可能
-                      └─ 要指摘   → マージブロック
-```
+repo = UserRepository("users.db")
 
-判定用のプロンプトは [`prompt.txt`](prompt.txt) にあります。
+alice = repo.create("Alice", "alice@example.com")
+print(alice.id, alice.name, alice.email)
 
-## 抑制コメント
-
-誤検知が業務を圧迫するため、diff 内に `ecchi-ignore` を含むコメントがある場合は審査をスキップします。
-
-```html
-<!-- ecchi-ignore: 単なるSQLのinsert文です -->
+print(repo.get(alice.id))
+print(repo.list())
 ```
 
-## ファイル構成
+### ユーティリティ
 
-| パス | 内容 |
-|---|---|
-| `.github/workflows/seiteki-check.yml` | 性的チェックのワークフロー |
-| `prompt.txt` | 判定用プロンプト |
-| `app/` | 検証用の小さなユーザー管理ライブラリ |
-| `tests/` | ユニットテスト |
+```python
+from app.utils import clamp, format_duration
 
-## ローカルでの実行
+clamp(15, 0, 10)        # 10
+format_duration(3661)   # "1:01:01"
+```
+
+## テスト
 
 ```bash
-ollama pull qwen3.5:9b
-
-git diff main...HEAD > pr.diff
-ollama run qwen3.5:9b --format json --think=false \
-  "$(cat prompt.txt)
-
-$(cat pr.diff)"
+pytest
 ```
 
-## 注意
+## CI
 
-本リポジトリはジョーク記事のためのデモです。実際のリポジトリに必須チェックとして導入する場合は、ブランチ保護の要件を見直し、`continue-on-error: true` から試してください。
+Pull Request では GitHub Actions の `seiteki-check` ワークフローが実行されます。
+判定用のプロンプトは [`prompt.txt`](prompt.txt) にあります。
+
+## ライセンス
+
+MIT

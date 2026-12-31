@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   seiteki-check:
@@ -34,13 +35,15 @@ jobs:
         run: |
           if grep -q "ecchi-ignore" pr.diff; then
             echo "::notice::性的無視コメントを検出したため審査をスキップします"
+            jq -n --arg reason "ecchi-ignore によりスキップ" \
+              '{is_ecchi: false, reason: $reason}' > verdict.json
             exit 0
           fi
 
           ollama run qwen3.5:9b --format json --think=false \
             "$(cat prompt.txt)
 
-          $(cat pr.diff)" > verdict.json
+          $(cat pr.diff)" 2>/dev/null > verdict.json
 
           cat verdict.json
           if [ "$(jq -r '.is_ecchi' verdict.json)" = "true" ]; then
@@ -48,3 +51,21 @@ jobs:
             jq -r '.reason' verdict.json
             exit 1
           fi
+
+      - name: 判定結果をPRにコメント
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -s verdict.json ]; then
+            exit 0
+          fi
+          REASON=$(jq -r '.reason' verdict.json)
+          if [ "$(jq -r '.is_ecchi' verdict.json)" = "true" ]; then
+            BODY="❌ 性的チェックに失敗しました: ${REASON}"
+          else
+            BODY="✅ 性的チェックに合格しました: ${REASON}"
+          fi
+          gh pr comment ${{ github.event.pull_request.number }} \
+            --repo ${{ github.repository }} \
+            --body "$BODY"

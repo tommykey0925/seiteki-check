@@ -1,5 +1,7 @@
 # seiteki-check
 
+![seiteki-check](https://github.com/tommykey0925/seiteki-check/actions/workflows/seiteki-check.yml/badge.svg)
+
 Pull Request の **性的チェック** を GitHub Actions で自動化するサンプルリポジトリです。
 
 PR の diff を Ollama 上の Qwen 9B（`qwen3.5:9b`）に渡し、性的チェックに通らない場合はマージをブロックします。

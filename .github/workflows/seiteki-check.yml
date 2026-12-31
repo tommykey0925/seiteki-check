@@ -1,0 +1,50 @@
+name: seiteki-check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  seiteki-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ollama をインストール
+        run: curl -fsSL https://ollama.com/install.sh | sh
+
+      - name: モデルを取得
+        run: |
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          sleep 5
+          ollama pull qwen3.5:9b
+
+      - name: diff を取得
+        run: |
+          git fetch origin ${{ github.base_ref }}
+          git diff origin/${{ github.base_ref }}...HEAD > pr.diff
+          wc -c pr.diff
+
+      - name: 判定を実行
+        run: |
+          if grep -q "ecchi-ignore" pr.diff; then
+            echo "::notice::性的無視コメントを検出したため審査をスキップします"
+            exit 0
+          fi
+
+          ollama run qwen3.5:9b --format json --think=false \
+            "$(cat prompt.txt)
+
+          $(cat pr.diff)" > verdict.json
+
+          cat verdict.json
+          if [ "$(jq -r '.is_ecchi' verdict.json)" = "true" ]; then
+            echo "::error::性的チェックに失敗しました"
+            jq -r '.reason' verdict.json
+            exit 1
+          fi
